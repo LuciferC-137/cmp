@@ -8,6 +8,7 @@ import com.luciferc137.cmp.database.sync.SyncProgressListener;
 import com.luciferc137.cmp.database.sync.SyncResult;
 import com.luciferc137.cmp.library.MusicLibrary;
 import com.luciferc137.cmp.settings.SettingsManager;
+import com.luciferc137.cmp.shader.ShaderBackgroundEngine;
 import com.luciferc137.cmp.ui.Coordinator;
 import com.luciferc137.cmp.ui.utils.ThemeManager;
 import javafx.application.Platform;
@@ -20,6 +21,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,6 +37,7 @@ public class SettingsHandler implements Handler {
     private VBox playlistsPane;
     private VBox tagManagementPane;
     private VBox backgroundSettingsPane;
+    private ComboBox<String> renderModeComboBox;
     private Button importAimpButton;
     private Button resyncButton;
     private Button browseButton;
@@ -72,6 +75,9 @@ public class SettingsHandler implements Handler {
 
         // Setup tag list view
         setupTagListView();
+
+        // Setup background options
+        setupBackgroundOptions();
     }
 
     public void bindUIComponents(
@@ -88,7 +94,8 @@ public class SettingsHandler implements Handler {
             VBox backgroundSettingsPane,
             Button importAimpButton,
             Button resyncButton,
-            Button browseButton
+            Button browseButton,
+            ComboBox<String> renderModeComboBox
     ) {
         this.categoryList = categoryList;
         this.syncProgressBar = syncProgressBar;
@@ -104,71 +111,7 @@ public class SettingsHandler implements Handler {
         this.importAimpButton = importAimpButton;
         this.resyncButton = resyncButton;
         this.browseButton = browseButton;
-    }
-
-    /**
-     * Sets up the playlist list view with custom cell factory.
-     */
-    private void setupPlaylistListView() {
-        // Enable multiple selection
-        playlistListView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
-
-        // Custom cell factory to display playlist names
-        playlistListView.setCellFactory(lv -> new ListCell<>() {
-            @Override
-            protected void updateItem(PlaylistEntity item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                } else {
-                    setText(item.getName());
-                }
-            }
-        });
-
-        // Load playlists
-        refreshPlaylistList();
-    }
-
-    private void setupTagListView() {
-        // Disable multiple selection
-        tagListView.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
-
-        // Custom cell factory to display tag names
-        tagListView.setCellFactory(lv -> new ListCell<>() {
-            @Override
-            protected void updateItem(TagEntity item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                } else {
-                    setText(item.getName());
-                }
-            }
-        });
-
-        // Load tags
-        refreshTagList();
-    }
-
-    /**
-     * Refreshes the playlist list from the database.
-     */
-    private void refreshPlaylistList() {
-        List<PlaylistEntity> playlists = libraryService.getAllPlaylists();
-        playlistListView.getItems().setAll(playlists);
-    }
-
-    public void refreshTagList() {
-        List<TagEntity> tags = libraryService.getAllTags();
-        tagListView.getItems().setAll(tags);
-    }
-
-    /**
-     * Notifies that playlists have changed.
-     */
-    private void notifyPlaylistsChanged() {
-        Coordinator.playlistPanelHandler().refreshPlaylistTabs();
+        this.renderModeComboBox = renderModeComboBox;
     }
 
     /**
@@ -202,64 +145,63 @@ public class SettingsHandler implements Handler {
         }
     }
 
-    public void onCreatePlaylist() {
-        TextInputDialog dialog = new TextInputDialog();
-        dialog.setTitle("Create Playlist");
-        dialog.setHeaderText("Enter the name for the new playlist:");
-        dialog.setContentText("Name:");
-        ThemeManager.applyDarkTheme(dialog);
+    // ------------------------------------ BACKGROUND OPTIONS ------------------------------------
 
-        Optional<String> result = dialog.showAndWait();
-        result.ifPresent(name -> {
-            if (!name.trim().isEmpty()) {
-                Optional<PlaylistEntity> created = libraryService.createPlaylist(name.trim());
-                if (created.isPresent()) {
-                    refreshPlaylistList();
-                    notifyPlaylistsChanged();
+    private void setupBackgroundOptions() {
+        renderModeComboBox.getItems().addAll(
+                Arrays.stream(ShaderBackgroundEngine.RenderMode.values())
+                        .map(ShaderBackgroundEngine.RenderMode::getDisplayName).toList()
+        );
+        ShaderBackgroundEngine.RenderMode selectedMore = settingsManager.getRenderMode();
+        renderModeComboBox.setValue(selectedMore.getDisplayName());
+
+        renderModeComboBox.setOnAction(this::onRenderModeChanged);
+    }
+
+    public void onRenderModeChanged(ActionEvent actionEvent) {
+        String selected = renderModeComboBox.getValue();
+        ShaderBackgroundEngine.RenderMode mode = Arrays.stream(ShaderBackgroundEngine.RenderMode.values())
+                .filter(m -> m.getDisplayName().equals(selected))
+                .findFirst()
+                .orElse(ShaderBackgroundEngine.RenderMode.BG_COLOR);
+        settingsManager.setRenderMode(mode);
+        Coordinator.shaderEngine().setRenderMode(mode);
+    }
+
+    // ------------------------------------ TAG MANAGEMENT ------------------------------------
+
+    /**
+     * Refreshes the playlist list from the database.
+     */
+    private void refreshPlaylistList() {
+        List<PlaylistEntity> playlists = libraryService.getAllPlaylists();
+        playlistListView.getItems().setAll(playlists);
+    }
+
+    public void refreshTagList() {
+        List<TagEntity> tags = libraryService.getAllTags();
+        tagListView.getItems().setAll(tags);
+    }
+
+    private void setupTagListView() {
+        // Disable multiple selection
+        tagListView.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
+
+        // Custom cell factory to display tag names
+        tagListView.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(TagEntity item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
                 } else {
-                    showAlert("Error", "Failed to create playlist.");
+                    setText(item.getName());
                 }
             }
         });
-    }
 
-    public void onDeletePlaylists() {
-        List<PlaylistEntity> selected = playlistListView.getSelectionModel().getSelectedItems();
-        if (selected.isEmpty()) {
-            showAlert("No Selection", "Please select one or more playlists to delete.");
-            return;
-        }
-
-        // Build confirmation message
-        Alert confirmDialog = confirmDeletePlaylist(selected);
-        ThemeManager.applyDarkTheme(confirmDialog);
-
-        Optional<ButtonType> result = confirmDialog.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
-            // Delete all selected playlists
-            for (PlaylistEntity playlist : selected) {
-                libraryService.deletePlaylist(playlist.getId());
-            }
-            refreshPlaylistList();
-            notifyPlaylistsChanged();
-        }
-    }
-
-    private static @NotNull Alert confirmDeletePlaylist(List<PlaylistEntity> selected) {
-        String message;
-        if (selected.size() == 1) {
-            message = "Are you sure you want to delete the playlist \""
-                    + selected.getFirst().getName() + "\"?";
-        } else {
-            message = "Are you sure you want to delete " + selected.size() + " playlists?";
-        }
-
-        // Show confirmation dialog
-        Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmDialog.setTitle("Confirm Deletion");
-        confirmDialog.setHeaderText("Delete Playlist(s)");
-        confirmDialog.setContentText(message);
-        return confirmDialog;
+        // Load tags
+        refreshTagList();
     }
 
     public void onRefactorTag(ActionEvent actionEvent) {
@@ -354,6 +296,8 @@ public class SettingsHandler implements Handler {
         showCreateTagDialog(null);
     }
 
+    // ------------------------------------ DIALOGS ------------------------------------
+
     /**
      * Shows an alert dialog.
      */
@@ -364,6 +308,100 @@ public class SettingsHandler implements Handler {
         alert.setContentText(message);
         ThemeManager.applyDarkTheme(alert);
         alert.showAndWait();
+    }
+
+    // ------------------------------------ Playlists ------------------------------------
+
+    /**
+     * Sets up the playlist list view with custom cell factory.
+     */
+    private void setupPlaylistListView() {
+        // Enable multiple selection
+        playlistListView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+
+        // Custom cell factory to display playlist names
+        playlistListView.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(PlaylistEntity item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item.getName());
+                }
+            }
+        });
+
+        // Load playlists
+        refreshPlaylistList();
+    }
+
+    /**
+     * Notifies that playlists have changed.
+     */
+    private void notifyPlaylistsChanged() {
+        Coordinator.playlistPanelHandler().refreshPlaylistTabs();
+    }
+
+
+    public void onCreatePlaylist() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Create Playlist");
+        dialog.setHeaderText("Enter the name for the new playlist:");
+        dialog.setContentText("Name:");
+        ThemeManager.applyDarkTheme(dialog);
+
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(name -> {
+            if (!name.trim().isEmpty()) {
+                Optional<PlaylistEntity> created = libraryService.createPlaylist(name.trim());
+                if (created.isPresent()) {
+                    refreshPlaylistList();
+                    notifyPlaylistsChanged();
+                } else {
+                    showAlert("Error", "Failed to create playlist.");
+                }
+            }
+        });
+    }
+
+    public void onDeletePlaylists() {
+        List<PlaylistEntity> selected = playlistListView.getSelectionModel().getSelectedItems();
+        if (selected.isEmpty()) {
+            showAlert("No Selection", "Please select one or more playlists to delete.");
+            return;
+        }
+
+        // Build confirmation message
+        Alert confirmDialog = confirmDeletePlaylist(selected);
+        ThemeManager.applyDarkTheme(confirmDialog);
+
+        Optional<ButtonType> result = confirmDialog.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            // Delete all selected playlists
+            for (PlaylistEntity playlist : selected) {
+                libraryService.deletePlaylist(playlist.getId());
+            }
+            refreshPlaylistList();
+            notifyPlaylistsChanged();
+        }
+    }
+
+    private static @NotNull Alert confirmDeletePlaylist(List<PlaylistEntity> selected) {
+        String message;
+        if (selected.size() == 1) {
+            message = "Are you sure you want to delete the playlist \""
+                    + selected.getFirst().getName() + "\"?";
+        } else {
+            message = "Are you sure you want to delete " + selected.size() + " playlists?";
+        }
+
+        // Show confirmation dialog
+        Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmDialog.setTitle("Confirm Deletion");
+        confirmDialog.setHeaderText("Delete Playlist(s)");
+        confirmDialog.setContentText(message);
+        return confirmDialog;
     }
 
     /**
@@ -449,6 +487,12 @@ public class SettingsHandler implements Handler {
         }).start();
     }
 
+    // ------------------------------------ LIBRARY ------------------------------------
+
+    /**
+     * Resyncs the music folders with the database. Import new files and write changed metadata from the database to
+     * the files.
+     */
     public void onResync() {
         String folderPath = musicFolderField.getText();
 

@@ -21,7 +21,7 @@ public final class ShaderBackgroundEngine {
         STATIC_IMAGE("Static Image"),
         BG_COLOR("Background Color");
 
-        private String displayName;
+        private final String displayName;
         RenderMode(String displayName) {
             this.displayName = displayName;
         }
@@ -68,7 +68,7 @@ public final class ShaderBackgroundEngine {
             running.set(true);
         }
         if (renderMode == RenderMode.BG_COLOR) {
-            loadSolidBackground(Color.LIGHTGRAY);
+            loadSolidBackground(Color.gray(0.15));
             running.set(true);
         }
     }
@@ -95,7 +95,9 @@ public final class ShaderBackgroundEngine {
         if (!running.get()) {
             return;
         }
-        renderer.stop();
+        if (renderer != null) {
+            renderer.stop();
+        }
         renderer = null;
         running.set(false);
     }

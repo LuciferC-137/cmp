@@ -3,7 +3,6 @@ package com.luciferc137.cmp.ui.controllers;
 import com.luciferc137.cmp.MainApp;
 import com.luciferc137.cmp.database.LibraryService;
 import com.luciferc137.cmp.library.*;
-import com.luciferc137.cmp.shader.ShaderBackgroundEngine;
 import com.luciferc137.cmp.ui.Coordinator;
 import com.luciferc137.cmp.ui.dialog.BatchCoverArtDialog;
 import com.luciferc137.cmp.ui.dialog.MetadataEditorDialog;
@@ -62,11 +61,6 @@ public class MainController {
 
     @FXML private Label volumePercentLabel;
 
-    // ==================== Class attributes ====================
-
-    private final ShaderBackgroundEngine shaderEngine = new ShaderBackgroundEngine();
-    
-
     // ==================== Initialization ====================
 
     @FXML
@@ -110,8 +104,8 @@ public class MainController {
         }
 
         // Bind shader engine output to background view
-        shaderBackgroundView.imageProperty().bind(shaderEngine.outputImageProperty());
-        shaderEngine.start();
+        shaderBackgroundView.imageProperty().bind(Coordinator.shaderEngine().outputImageProperty());
+        Coordinator.shaderEngine().start();;
         bindShaderBackground();
 
         updateMusicTableInfoLabel();
@@ -144,20 +138,20 @@ public class MainController {
     }
 
     private void bindShaderBackground() {
-        shaderBackgroundView.imageProperty().bind(shaderEngine.outputImageProperty());
+        shaderBackgroundView.imageProperty().bind(Coordinator.shaderEngine().outputImageProperty());
 
         ChangeListener<Number> resizeListener = (obs, oldVal, newVal) ->
-                shaderEngine.resize(
+                Coordinator.shaderEngine().resize(
                         (int) Math.round(rootStack.getWidth()),
                         (int) Math.round(rootStack.getHeight())
                 );
         rootStack.widthProperty().addListener(resizeListener);
         rootStack.heightProperty().addListener(resizeListener);
 
-        shaderEngine.start();
+        Coordinator.shaderEngine().start();
 
         if (rootStack.getWidth() > 0 && rootStack.getHeight() > 0) {
-            shaderEngine.resize((int) Math.round(rootStack.getWidth()), (int) Math.round(rootStack.getHeight()));
+            Coordinator.shaderEngine().resize((int) Math.round(rootStack.getWidth()), (int) Math.round(rootStack.getHeight()));
         }
     }
 
@@ -347,7 +341,9 @@ public class MainController {
     private void setupWindowCloseHandler() {
         Platform.runLater(() -> {
             if (musicTable.getScene() != null && musicTable.getScene().getWindow() != null) {
-                musicTable.getScene().getWindow().setOnCloseRequest(event -> {saveSession(); shaderEngine.stop();});
+                musicTable.getScene().getWindow().setOnCloseRequest(
+                        event -> {saveSession(); Coordinator.shaderEngine().stop();
+                        });
             }
         });
     }

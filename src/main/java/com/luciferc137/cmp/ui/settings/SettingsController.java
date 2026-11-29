@@ -70,7 +70,8 @@ public class SettingsController {
                 backgroundSettingsPane,
                 importAimpButton,
                 resyncButton,
-                browseButton
+                browseButton,
+                renderModeComboBox
         );
 
         Coordinator.settingsHandler().initialize();

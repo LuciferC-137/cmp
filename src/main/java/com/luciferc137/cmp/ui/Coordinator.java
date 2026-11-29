@@ -4,6 +4,7 @@ import com.luciferc137.cmp.audio.VlcAudioPlayer;
 import com.luciferc137.cmp.audio.WaveformExtractor;
 import com.luciferc137.cmp.library.MusicLibrary;
 import com.luciferc137.cmp.library.PlaybackQueue;
+import com.luciferc137.cmp.shader.ShaderBackgroundEngine;
 import com.luciferc137.cmp.ui.handlers.*;
 
 /**
@@ -40,6 +41,9 @@ public class Coordinator {
     // ============ Cross Controller Communication ===============
     private Runnable mainTableRefreshAction;
     private Runnable playlistTableRefreshAction;
+
+    // ================ Background Engine ====================
+    private final ShaderBackgroundEngine shaderEngine = new ShaderBackgroundEngine();
 
     public Coordinator() {
         createHandlers();
@@ -154,5 +158,9 @@ public class Coordinator {
 
     public static SettingsHandler settingsHandler() {
         return getInstance().settingsHandler;
+    }
+
+    public static ShaderBackgroundEngine shaderEngine() {
+        return getInstance().shaderEngine;
     }
 }
