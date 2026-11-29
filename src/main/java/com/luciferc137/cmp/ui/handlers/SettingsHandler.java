@@ -9,21 +9,23 @@ import com.luciferc137.cmp.database.sync.SyncResult;
 import com.luciferc137.cmp.library.MusicLibrary;
 import com.luciferc137.cmp.settings.SettingsManager;
 import com.luciferc137.cmp.shader.ShaderBackgroundEngine;
+import com.luciferc137.cmp.shader.assets.AssetsAccessor;
 import com.luciferc137.cmp.ui.Coordinator;
 import com.luciferc137.cmp.ui.utils.ThemeManager;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.nio.file.Path;
+import java.util.*;
 
 public class SettingsHandler implements Handler {
     private ListView<String> categoryList;
@@ -37,14 +39,23 @@ public class SettingsHandler implements Handler {
     private VBox playlistsPane;
     private VBox tagManagementPane;
     private VBox backgroundSettingsPane;
-    private ComboBox<String> renderModeComboBox;
+    private ComboBox<ShaderBackgroundEngine.RenderMode> renderModeComboBox;
     private Button importAimpButton;
     private Button resyncButton;
     private Button browseButton;
+    private VBox imageSelectPane;
+    private VBox shaderSelectPane;
+    private VBox colorSelectPane;
+    private ComboBox<Path> imageSelectComboBox;
+    private ComboBox<Path> shaderSelectComboBox;
+    private ColorPicker colorPicker;
 
     private final SettingsManager settingsManager = SettingsManager.getInstance();
     private final LibraryService libraryService = LibraryService.getInstance();
     private final MusicLibrary musicLibrary = MusicLibrary.getInstance();
+
+    private EnumMap<ShaderBackgroundEngine.RenderMode, VBox> backgroundOptionPanes
+            = new EnumMap<>(ShaderBackgroundEngine.RenderMode.class);
 
     @Override
     public void initialize() {
@@ -95,7 +106,13 @@ public class SettingsHandler implements Handler {
             Button importAimpButton,
             Button resyncButton,
             Button browseButton,
-            ComboBox<String> renderModeComboBox
+            ComboBox<ShaderBackgroundEngine.RenderMode> renderModeComboBox,
+            VBox imageSelectPane,
+            VBox shaderSelectPane,
+            VBox colorSelectPane,
+            ComboBox<Path> imageSelectComboBox,
+            ComboBox<Path> shaderSelectComboBox,
+            ColorPicker colorPicker
     ) {
         this.categoryList = categoryList;
         this.syncProgressBar = syncProgressBar;
@@ -112,6 +129,12 @@ public class SettingsHandler implements Handler {
         this.resyncButton = resyncButton;
         this.browseButton = browseButton;
         this.renderModeComboBox = renderModeComboBox;
+        this.imageSelectPane = imageSelectPane;
+        this.shaderSelectPane = shaderSelectPane;
+        this.colorSelectPane = colorSelectPane;
+        this.imageSelectComboBox = imageSelectComboBox;
+        this.shaderSelectComboBox = shaderSelectComboBox;
+        this.colorPicker = colorPicker;
     }
 
     /**
@@ -147,25 +170,140 @@ public class SettingsHandler implements Handler {
 
     // ------------------------------------ BACKGROUND OPTIONS ------------------------------------
 
-    private void setupBackgroundOptions() {
-        renderModeComboBox.getItems().addAll(
-                Arrays.stream(ShaderBackgroundEngine.RenderMode.values())
-                        .map(ShaderBackgroundEngine.RenderMode::getDisplayName).toList()
-        );
-        ShaderBackgroundEngine.RenderMode selectedMore = settingsManager.getRenderMode();
-        renderModeComboBox.setValue(selectedMore.getDisplayName());
+    /**
+     * Applies the saved background settings to the ShaderBackgroundEngine.
+     * Does not need initialization, no UI components are required for this method.
+     */
+    public void applySavedBackground() {
+        ShaderBackgroundEngine engine = Coordinator.shaderEngine();
+        engine.configure(
+                settingsManager.getRenderMode(),
+                toPathOrNull(settingsManager.getSelectedShaderPath()),
+                toPathOrNull(settingsManager.getSelectedImagePath()),
+                toColorOrNull(settingsManager.getSelectedColor()));
+        engine.start();
+    }
 
+    private static Path toPathOrNull(String s) {
+        return (s == null || s.isBlank()) ? null : Path.of(s);
+    }
+
+    private static Color toColorOrNull(String s) {
+        try {
+            return (s == null || s.isBlank()) ? null : Color.valueOf(s);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private void setupBackgroundOptions() {
+        this.backgroundOptionPanes.put(ShaderBackgroundEngine.RenderMode.SHADER, shaderSelectPane);
+        this.backgroundOptionPanes.put(ShaderBackgroundEngine.RenderMode.STATIC_IMAGE, imageSelectPane);
+        this.backgroundOptionPanes.put(ShaderBackgroundEngine.RenderMode.BG_COLOR, colorSelectPane);
+
+        renderModeComboBox.getItems().addAll(ShaderBackgroundEngine.RenderMode.values());
+        ShaderBackgroundEngine.RenderMode selectedMode = settingsManager.getRenderMode();
+        renderModeComboBox.setValue(selectedMode);
         renderModeComboBox.setOnAction(this::onRenderModeChanged);
+        renderModeComboBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(ShaderBackgroundEngine.RenderMode mode) {
+                return mode == null ? "" : mode.getDisplayName();
+            }
+            @Override
+            public ShaderBackgroundEngine.RenderMode fromString(String text) {
+                for (ShaderBackgroundEngine.RenderMode m : ShaderBackgroundEngine.RenderMode.values()) {
+                    if (m.getDisplayName().equals(text)) return m;
+                }
+                return null;
+            }
+        });
+
+        setupShaderOptions();
+        setupImageOptions();
+        setupColorPicker();
+        updateBackgroundSubPanes(selectedMode);
+    }
+
+    public void setupShaderOptions() {
+        shaderSelectComboBox.setConverter(fileNameConverter());
+        shaderSelectComboBox.getItems().setAll(AssetsAccessor.getAvailableShaders());
+
+        Path saved = toPathOrNull(settingsManager.getSelectedShaderPath());
+        if (saved != null && shaderSelectComboBox.getItems().contains(saved)) {
+            shaderSelectComboBox.getSelectionModel().select(saved);
+        } else {
+            shaderSelectComboBox.getSelectionModel().selectFirst();
+        }
+        shaderSelectComboBox.setOnAction(this::onShaderSelected);
+    }
+
+    public void setupImageOptions() {
+        imageSelectComboBox.setConverter(fileNameConverter());
+        imageSelectComboBox.getItems().setAll(AssetsAccessor.getAvailableBackgrounds());
+
+        Path saved = toPathOrNull(settingsManager.getSelectedImagePath());
+        if (saved != null && imageSelectComboBox.getItems().contains(saved)) {
+            imageSelectComboBox.getSelectionModel().select(saved);
+        } else {
+            imageSelectComboBox.getSelectionModel().selectFirst();
+        }
+        imageSelectComboBox.setOnAction(this::onImageSelected);
+    }
+
+    public void setupColorPicker() {
+        colorPicker.setValue(Color.valueOf(settingsManager.getSelectedColor()));
+        colorPicker.setOnAction(this::onColorSelected);
     }
 
     public void onRenderModeChanged(ActionEvent actionEvent) {
-        String selected = renderModeComboBox.getValue();
-        ShaderBackgroundEngine.RenderMode mode = Arrays.stream(ShaderBackgroundEngine.RenderMode.values())
-                .filter(m -> m.getDisplayName().equals(selected))
-                .findFirst()
-                .orElse(ShaderBackgroundEngine.RenderMode.BG_COLOR);
+        ShaderBackgroundEngine.RenderMode mode = renderModeComboBox.getValue();
         settingsManager.setRenderMode(mode);
         Coordinator.shaderEngine().setRenderMode(mode);
+        updateBackgroundSubPanes(mode);
+    }
+
+    public void updateBackgroundSubPanes(ShaderBackgroundEngine.RenderMode mode) {
+        for (Map.Entry<ShaderBackgroundEngine.RenderMode, VBox> entry : backgroundOptionPanes.entrySet()) {
+            boolean isSelected = entry.getKey() == mode;
+            entry.getValue().setVisible(isSelected);
+            entry.getValue().setManaged(isSelected);
+        }
+    }
+
+    public void onShaderSelected(ActionEvent actionEvent) {
+        Path selected = shaderSelectComboBox.getValue();
+        if (selected == null) return;
+        settingsManager.setSelectedShaderPath(selected.toString());
+        Coordinator.shaderEngine().setShaderPath(selected);
+    }
+
+    public void onImageSelected(ActionEvent actionEvent) {
+        Path selected = imageSelectComboBox.getValue();
+        if (selected == null) return;
+        settingsManager.setSelectedImagePath(selected.toString());
+        Coordinator.shaderEngine().setStaticImagePath(selected);
+    }
+
+    public void onColorSelected(ActionEvent actionEvent) {
+        Color selectedColor = colorPicker.getValue();
+        settingsManager.setSelectedColor(selectedColor.toString());
+        Coordinator.shaderEngine().setBackgroundColor(selectedColor);
+    }
+
+    private static StringConverter<Path> fileNameConverter() {
+        return new StringConverter<>() {
+            @Override
+            public String toString(Path path) {
+                if (path == null || path.getFileName() == null) return "";
+                return path.getFileName().toString();
+            }
+
+            @Override
+            public Path fromString(String text) {
+                return null; // non éditable
+            }
+        };
     }
 
     // ------------------------------------ TAG MANAGEMENT ------------------------------------

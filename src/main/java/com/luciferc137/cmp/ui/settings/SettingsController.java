@@ -5,6 +5,7 @@ import com.luciferc137.cmp.database.model.PlaylistEntity;
 import com.luciferc137.cmp.database.model.TagEntity;
 import com.luciferc137.cmp.library.MusicLibrary;
 import com.luciferc137.cmp.settings.SettingsManager;
+import com.luciferc137.cmp.shader.ShaderBackgroundEngine;
 import com.luciferc137.cmp.ui.Coordinator;
 import com.luciferc137.cmp.ui.handlers.SettingsHandler;
 import javafx.event.ActionEvent;
@@ -16,6 +17,7 @@ import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
 
 import java.io.File;
+import java.nio.file.Path;
 
 /**
  * Controller for the settings window.
@@ -49,7 +51,13 @@ public class SettingsController {
 
     // Background settings pane
     @FXML private VBox backgroundSettingsPane;
-    @FXML private ComboBox<String> renderModeComboBox;
+    @FXML private ComboBox<ShaderBackgroundEngine.RenderMode> renderModeComboBox;
+    @FXML private VBox imageSelectPane;
+    @FXML private VBox shaderSelectPane;
+    @FXML private VBox colorSelectPane;
+    @FXML private ComboBox<Path> imageSelectComboBox;
+    @FXML private ComboBox<Path> shaderSelectComboBox;
+    @FXML private ColorPicker colorPicker;
 
     private final SettingsManager settingsManager = SettingsManager.getInstance();
     private final MusicLibrary musicLibrary = MusicLibrary.getInstance();
@@ -71,7 +79,13 @@ public class SettingsController {
                 importAimpButton,
                 resyncButton,
                 browseButton,
-                renderModeComboBox
+                renderModeComboBox,
+                imageSelectPane,
+                shaderSelectPane,
+                colorSelectPane,
+                imageSelectComboBox,
+                shaderSelectComboBox,
+                colorPicker
         );
 
         Coordinator.settingsHandler().initialize();

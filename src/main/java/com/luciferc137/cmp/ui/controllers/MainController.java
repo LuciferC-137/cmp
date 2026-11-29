@@ -6,6 +6,7 @@ import com.luciferc137.cmp.library.*;
 import com.luciferc137.cmp.ui.Coordinator;
 import com.luciferc137.cmp.ui.dialog.BatchCoverArtDialog;
 import com.luciferc137.cmp.ui.dialog.MetadataEditorDialog;
+import com.luciferc137.cmp.ui.utils.BackgroundBinder;
 import com.luciferc137.cmp.ui.utils.WaveformProgressBar;
 import com.luciferc137.cmp.ui.handlers.*;
 import com.luciferc137.cmp.ui.lyrics.LyricsWindow;
@@ -104,8 +105,6 @@ public class MainController {
         }
 
         // Bind shader engine output to background view
-        shaderBackgroundView.imageProperty().bind(Coordinator.shaderEngine().outputImageProperty());
-        Coordinator.shaderEngine().start();;
         bindShaderBackground();
 
         updateMusicTableInfoLabel();
@@ -138,21 +137,8 @@ public class MainController {
     }
 
     private void bindShaderBackground() {
-        shaderBackgroundView.imageProperty().bind(Coordinator.shaderEngine().outputImageProperty());
-
-        ChangeListener<Number> resizeListener = (obs, oldVal, newVal) ->
-                Coordinator.shaderEngine().resize(
-                        (int) Math.round(rootStack.getWidth()),
-                        (int) Math.round(rootStack.getHeight())
-                );
-        rootStack.widthProperty().addListener(resizeListener);
-        rootStack.heightProperty().addListener(resizeListener);
-
-        Coordinator.shaderEngine().start();
-
-        if (rootStack.getWidth() > 0 && rootStack.getHeight() > 0) {
-            Coordinator.shaderEngine().resize((int) Math.round(rootStack.getWidth()), (int) Math.round(rootStack.getHeight()));
-        }
+        BackgroundBinder.bind(Coordinator.shaderEngine(), shaderBackgroundView, rootStack);
+        Coordinator.settingsHandler().applySavedBackground();
     }
 
     private void configureCrossController() {

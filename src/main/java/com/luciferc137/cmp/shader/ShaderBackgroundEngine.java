@@ -1,5 +1,6 @@
 package com.luciferc137.cmp.shader;
 
+import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -8,7 +9,10 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 
 import java.io.InputStream;
-import java.util.Objects;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Public facade of the shader background system.
@@ -31,8 +35,9 @@ public final class ShaderBackgroundEngine {
         }
     }
 
-    private static final String PLACEHOLDER_IMAGE_PATH = "/assets/placeholder_bg.png";
-    private static final String FRAGMENT_SHADER_RESOURCE = "/assets/shaders/default_bg.frag";
+    public static final Path DEFAULT_IMG_RESOURCE = Path.of("/assets/placeholder_bg.png");
+    public static final Path DEFAULT_SHADER_RESOURCE = Path.of("/assets/square_bg.frag");
+    public static final Color DEFAULT_COLOR = Color.gray(0.05);
     private static final int DEFAULT_WIDTH = 16;
     private static final int DEFAULT_HEIGHT = 16;
 
@@ -46,6 +51,17 @@ public final class ShaderBackgroundEngine {
     private RenderMode renderMode = RenderMode.SHADER;
     private ShaderRenderer renderer;
 
+    private final AtomicLong generation = new AtomicLong();
+
+    private Path shaderPath;
+    private Path staticImagePath;
+    private Color backgroundColor = DEFAULT_COLOR;
+
+    public ShaderBackgroundEngine() {
+        this.shaderPath = Path.of(getDefaultShaderResource());
+        this.staticImagePath = Path.of(getDefaultImageResource());
+    }
+
     /**
      * Start the engine. Must be called from the JavaFX Application Thread.
      * Shows the static placeholder immediately, then spawns the dedicated
@@ -58,19 +74,77 @@ public final class ShaderBackgroundEngine {
         if (running.get()) {
             return;
         }
-        if (renderMode == RenderMode.SHADER) {
-            renderer = new ShaderRenderer(FRAGMENT_SHADER_RESOURCE, viewportWidth, viewportHeight, outputImage::set);
-            renderer.start();
-            running.set(true);
+        final long gen = generation.incrementAndGet();
+        switch (renderMode) {
+            case SHADER -> {
+                renderer = new ShaderRenderer(shaderPath, viewportWidth, viewportHeight,
+                        img -> publish(gen, img));
+                renderer.start();
+            }
+            case STATIC_IMAGE -> loadImage(staticImagePath);
+            case BG_COLOR -> loadSolidBackground(backgroundColor);
         }
-        if (renderMode == RenderMode.STATIC_IMAGE) {
-            loadPlaceholderImage();
-            running.set(true);
+        running.set(true);
+    }
+
+    /**
+     * Stop the engine and release its GL resources. Blocks briefly (up to
+     * ~1s) until the render thread has shut down cleanly.
+     */
+    public void stop() {
+        generation.incrementAndGet();
+        if (!running.get()) {
+            return;
         }
-        if (renderMode == RenderMode.BG_COLOR) {
-            loadSolidBackground(Color.gray(0.15));
-            running.set(true);
+        if (renderer != null) {
+            renderer.stop();
         }
+        renderer = null;
+        running.set(false);
+    }
+
+    private void publish(long gen, Image img) {
+        if (Platform.isFxApplicationThread()) {
+            if (gen == generation.get()) outputImage.set(img);
+        } else {
+            Platform.runLater(() -> {
+                if (gen == generation.get()) outputImage.set(img);
+            });
+        }
+    }
+
+    /**
+     * Set the shader path. If the path is not valid, falls back to the default shader.
+     */
+    public void setShaderPath(Path shaderPath) {
+        this.shaderPath = isValidFile(shaderPath) ? shaderPath : Path.of(getDefaultShaderResource());
+        restartIfActive(RenderMode.SHADER);
+    }
+
+    public String getDefaultShaderResource() {
+        URL path = ShaderBackgroundEngine.class.getResource(DEFAULT_SHADER_RESOURCE.toString());
+        return path != null ? path.getFile() : "";
+    }
+
+    /**
+     * Set the static image path. If the path is not valid, falls back to the default image.
+     */
+    public void setStaticImagePath(Path staticImagePath) {
+        this.staticImagePath = isValidFile(staticImagePath) ? staticImagePath : Path.of(getDefaultImageResource());
+        restartIfActive(RenderMode.STATIC_IMAGE);
+    }
+
+    public String getDefaultImageResource() {
+        URL path = ShaderBackgroundEngine.class.getResource(DEFAULT_IMG_RESOURCE.toString());
+        return path != null ? path.getFile() : "";
+    }
+
+    /**
+     * Set the background color. If the color is null, falls back to the default color.
+     */
+    public void setBackgroundColor(Color backgroundColor) {
+        this.backgroundColor = backgroundColor != null ? backgroundColor : DEFAULT_COLOR;
+        restartIfActive(RenderMode.BG_COLOR);
     }
 
     /**
@@ -85,21 +159,6 @@ public final class ShaderBackgroundEngine {
             stop();
             start();
         }
-    }
-
-    /**
-     * Stop the engine and release its GL resources. Blocks briefly (up to
-     * ~1s) until the render thread has shut down cleanly.
-     */
-    public void stop() {
-        if (!running.get()) {
-            return;
-        }
-        if (renderer != null) {
-            renderer.stop();
-        }
-        renderer = null;
-        running.set(false);
     }
 
     /**
@@ -125,22 +184,11 @@ public final class ShaderBackgroundEngine {
         return outputImage.getReadOnlyProperty();
     }
 
-    public Image getOutputImage() {
-        return outputImage.get();
-    }
-
-    public boolean isRunning() {
-        return running.get();
-    }
-
-    private void loadPlaceholderImage() {
-        try (InputStream stream = getClass().getResourceAsStream(PLACEHOLDER_IMAGE_PATH)) {
-            Objects.requireNonNull(stream,
-                    "Placeholder image not found on classpath : " + PLACEHOLDER_IMAGE_PATH);
+    private void loadImage(Path imgPath) {
+        try (InputStream stream = Files.newInputStream(imgPath)) {
             outputImage.set(new Image(stream));
         } catch (Exception e) {
-            throw new IllegalStateException(
-                    "Could not load placeholder image (" + PLACEHOLDER_IMAGE_PATH + ")", e);
+            throw new IllegalStateException("Could not load image (" + imgPath + ")", e);
         }
     }
 
@@ -148,5 +196,34 @@ public final class ShaderBackgroundEngine {
         WritableImage image = new WritableImage(1, 1);
         image.getPixelWriter().setColor(0, 0, color);
         outputImage.set(image);
+    }
+
+    /**
+     * Applies a full configuration atomically. Restarts the engine once,
+     * only if it was already running, so the result never depends on call order.
+     */
+    public void configure(RenderMode mode, Path shaderPath, Path imagePath, Color color) {
+        boolean wasRunning = running.get();
+        stop();
+
+        this.renderMode = mode != null ? mode : RenderMode.SHADER;
+        this.shaderPath = isValidFile(shaderPath) ? shaderPath : Path.of(getDefaultShaderResource());
+        this.staticImagePath = isValidFile(imagePath) ? imagePath : Path.of(getDefaultImageResource());
+        this.backgroundColor = color != null ? color : DEFAULT_COLOR;
+
+        if (wasRunning) {
+            start();
+        }
+    }
+
+    private static boolean isValidFile(Path p) {
+        return p != null && p.toFile().exists();
+    }
+
+    private void restartIfActive(RenderMode affectedMode) {
+        if (running.get() && renderMode == affectedMode) {
+            stop();
+            start();
+        }
     }
 }

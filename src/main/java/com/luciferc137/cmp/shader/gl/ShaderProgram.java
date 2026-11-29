@@ -1,10 +1,9 @@
 package com.luciferc137.cmp.shader.gl;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -43,20 +42,20 @@ public final class ShaderProgram {
      * Reads a classpath resource (e.g. {@code /shaders/background.frag}) as
      * UTF-8 text.
      */
-    public static String loadSource(String classpathResource) {
-        try (InputStream stream = ShaderProgram.class.getResourceAsStream(classpathResource)) {
-            Objects.requireNonNull(stream, "Shader resource not found: " + classpathResource);
+    public static String loadSource(Path absolutePath) {
+        try (InputStream stream = Files.newInputStream(absolutePath)) {
+            Objects.requireNonNull(stream, "Shader resource not found: " + absolutePath);
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             stream.transferTo(buffer);
             return buffer.toString(StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException("Failed to read shader resource: " + classpathResource, e);
+            throw new UncheckedIOException("Failed to read shader resource: " + absolutePath, e);
         }
     }
 
-    /** Convenience for {@code compile(loadSource(classpathResource))}. */
-    public static ShaderProgram compileFromResource(String classpathResource) {
-        return compile(loadSource(classpathResource));
+    /** Convenience for {@code compile(loadSource(absolutePath))}. */
+    public static ShaderProgram compileFromResource(Path absolutePath) {
+        return compile(loadSource(absolutePath));
     }
 
     /**

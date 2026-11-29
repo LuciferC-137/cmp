@@ -9,6 +9,7 @@ import com.luciferc137.cmp.shader.transfer.PixelTransfer;
 import javafx.application.Platform;
 import javafx.scene.image.WritableImage;
 
+import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -33,7 +34,7 @@ final class ShaderRenderer {
 
     private static final long TARGET_FRAME_NANOS = 1_000_000_000L / 60;
 
-    private final String fragmentShaderResource;
+    private final Path fragmentShaderPath;
     private final Consumer<WritableImage> onFrame;
     private final AtomicInteger pendingWidth = new AtomicInteger();
     private final AtomicInteger pendingHeight = new AtomicInteger();
@@ -41,9 +42,9 @@ final class ShaderRenderer {
     private volatile boolean running;
     private Thread thread;
 
-    ShaderRenderer(String fragmentShaderResource, int initialWidth, int initialHeight,
+    ShaderRenderer(Path fragmentShaderPath, int initialWidth, int initialHeight,
                    Consumer<WritableImage> onFrame) {
-        this.fragmentShaderResource = fragmentShaderResource;
+        this.fragmentShaderPath = fragmentShaderPath;
         this.onFrame = onFrame;
         pendingWidth.set(Math.max(1, initialWidth));
         pendingHeight.set(Math.max(1, initialHeight));
@@ -89,7 +90,7 @@ final class ShaderRenderer {
 
         try {
             context.create();
-            program = ShaderProgram.compileFromResource(fragmentShaderResource);
+            program = ShaderProgram.compileFromResource(fragmentShaderPath);
             quad = new FullscreenQuad();
 
             int width = pendingWidth.get();

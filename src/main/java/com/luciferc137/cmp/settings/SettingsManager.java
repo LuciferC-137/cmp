@@ -2,12 +2,13 @@ package com.luciferc137.cmp.settings;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.luciferc137.cmp.MainApp;
 import com.luciferc137.cmp.shader.ShaderBackgroundEngine;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.util.logging.Level;
 
 /**
  * Settings manager for the application.
@@ -15,7 +16,6 @@ import java.nio.file.Paths;
  */
 public class SettingsManager {
 
-    private static final String APP_FOLDER_NAME = ".cmp";
     private static final String SETTINGS_FILE_NAME = "settings.json";
     private static final String SESSION_FILE_NAME = "session.json";
 
@@ -31,8 +31,8 @@ public class SettingsManager {
      * Private constructor for Singleton pattern.
      */
     private SettingsManager() {
-        this.settingsFilePath = getAppFolder().resolve(SETTINGS_FILE_NAME);
-        this.sessionFilePath = getAppFolder().resolve(SESSION_FILE_NAME);
+        this.settingsFilePath = MainApp.getAppFolder().resolve(SETTINGS_FILE_NAME);
+        this.sessionFilePath = MainApp.getAppFolder().resolve(SESSION_FILE_NAME);
         this.gson = new GsonBuilder()
                 .setPrettyPrinting()
                 .create();
@@ -51,14 +51,6 @@ public class SettingsManager {
     }
 
     /**
-     * Returns the app folder path (~/.cmp/).
-     */
-    private Path getAppFolder() {
-        String userHome = System.getProperty("user.home");
-        return Paths.get(userHome, APP_FOLDER_NAME);
-    }
-
-    /**
      * Loads settings from the JSON file.
      */
     private Settings loadSettings() {
@@ -71,7 +63,7 @@ public class SettingsManager {
             Settings loaded = gson.fromJson(json, Settings.class);
             return loaded != null ? loaded : new Settings();
         } catch (IOException e) {
-            System.err.println("Error loading settings: " + e.getMessage());
+            MainApp.logger.log(Level.WARNING, "Error loading settings: " + e.getMessage(), e);
             return new Settings();
         }
     }
@@ -187,6 +179,51 @@ public class SettingsManager {
      */
     public void setRenderMode(ShaderBackgroundEngine.RenderMode mode) {
         settings.setRenderMode(mode);
+        save();
+    }
+
+    /**
+     * Gets the selected shader path.
+     */
+    public String getSelectedShaderPath() {
+        return settings.getSelectedShaderPath();
+    }
+
+    /**
+     * Sets and saves the selected shader path.
+     */
+    public void setSelectedShaderPath(String path) {
+        settings.setSelectedShaderPath(path);
+        save();
+    }
+
+    /**
+     * Gets the selected background image path.
+     */
+    public String getSelectedImagePath() {
+        return settings.getSelectedImagePath();
+    }
+
+    /**
+     * Sets and saves the selected background image path.
+     */
+    public void setSelectedImagePath(String path) {
+        settings.setSelectedImagePath(path);
+        save();
+    }
+
+    /**
+     * Gets the selected background color.
+     */
+    public String getSelectedColor() {
+        return settings.getSelectedColor();
+    }
+
+    /**
+     * Sets and saves the selected background color.
+     */
+    public void setSelectedColor(String color) {
+        settings.setSelectedColor(color);
         save();
     }
 

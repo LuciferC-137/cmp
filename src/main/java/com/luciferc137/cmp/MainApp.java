@@ -1,5 +1,6 @@
 package com.luciferc137.cmp;
 
+import com.luciferc137.cmp.shader.assets.AssetsAccessor;
 import com.luciferc137.cmp.ui.Coordinator;
 import com.luciferc137.cmp.ui.controllers.MainController;
 import com.luciferc137.cmp.ui.keyboard.MprisMediaKeyService;
@@ -10,6 +11,8 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.logging.Logger;
 
 
@@ -17,6 +20,7 @@ public class MainApp extends Application {
     public static KeyBoardShortCut keyBoardShortCut;
     public static MprisMediaKeyService mprisMediaKeyService;
     public static Logger logger = Logger.getLogger(MainApp.class.getName());
+    private static final String APP_FOLDER_NAME = ".cmp";
 
     public static void main(String[] args) {
         launch(args);
@@ -37,6 +41,9 @@ public class MainApp extends Application {
         mprisMediaKeyService.register();
         MainApp.mprisMediaKeyService.setPositionSupplier(Coordinator.playbackHandler()::getCurrentPosition);
 
+        // Assets Consistency Check
+        AssetsAccessor.ensureFolders();
+
         // Apply dark theme stylesheet
         scene.getStylesheets().add(ThemeManager.getDarkThemeUrl());
 
@@ -50,5 +57,13 @@ public class MainApp extends Application {
     public void stop() throws Exception {
         super.stop();
         mprisMediaKeyService.unregister();
+    }
+
+    /**
+     * Returns the app folder path (~/.cmp/).
+     */
+    public static Path getAppFolder() {
+        String userHome = System.getProperty("user.home");
+        return Paths.get(userHome, APP_FOLDER_NAME);
     }
 }

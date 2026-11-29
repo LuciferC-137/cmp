@@ -23,6 +23,21 @@ public class Settings {
      */
     private ShaderBackgroundEngine.RenderMode renderMode = ShaderBackgroundEngine.RenderMode.SHADER;
 
+    /**
+     * Selected shader path
+     */
+    private String selectedShaderPath = "";
+
+    /**
+     * Selected background image path
+     */
+    private String selectedImagePath = "";
+
+    /**
+     * Selected background color
+     */
+    private String selectedColor = ShaderBackgroundEngine.DEFAULT_COLOR.toString();
+
     public Settings() {
         // Default constructor for deserialization
     }
@@ -51,11 +66,38 @@ public class Settings {
         this.renderMode = renderMode;
     }
 
+    public String getSelectedShaderPath() {
+        return selectedShaderPath;
+    }
+
+    public void setSelectedShaderPath(String selectedShaderPath) {
+        this.selectedShaderPath = selectedShaderPath != null ? selectedShaderPath : "";
+    }
+
+    public String getSelectedImagePath() {
+        return selectedImagePath;
+    }
+
+    public void setSelectedImagePath(String selectedImagePath) {
+        this.selectedImagePath = selectedImagePath != null ? selectedImagePath : "";
+    }
+
+    public String getSelectedColor() {
+        return selectedColor;
+    }
+
+    public void setSelectedColor(String selectedColor) {
+        this.selectedColor = selectedColor != null ? selectedColor : ShaderBackgroundEngine.DEFAULT_COLOR.toString();
+    }
+
     @Override
     public String toString() {
         return "Settings{" +
                 "lastVolume=" + lastVolume +
                 ", musicFolderPath='" + musicFolderPath + '\'' +
+                ", selectedShaderPath='" + selectedShaderPath + '\'' +
+                ", selectedImagePath='" + selectedImagePath + '\'' +
+                ", selectedColor='" + selectedColor + '\'' +
                 ", renderMode=" + renderMode.toString() +
                 '}';
     }

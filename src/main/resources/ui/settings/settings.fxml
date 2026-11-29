@@ -116,7 +116,20 @@
                 <Separator />
                 <VBox spacing="10" VBox.vgrow="ALWAYS">
                     <Label text="Background Render Mode" />
-                    <ComboBox fx:id="renderModeComboBox" prefWidth="200" promptText="Select Render Mode" />
+                    <ComboBox fx:id="renderModeComboBox" prefWidth="200" />
+                </VBox>
+                <Separator />
+                <VBox spacing="10" fx:id="imageSelectPane" VBox.vgrow="ALWAYS">
+                    <Label text="Background Image" />
+                    <ComboBox fx:id="imageSelectComboBox" prefWidth="800" promptText="Select Background Image" />
+                </VBox>
+                <VBox spacing="10" fx:id="shaderSelectPane" VBox.vgrow="ALWAYS" visible="false" managed="false">
+                    <Label text="Background Shader" />
+                    <ComboBox fx:id="shaderSelectComboBox" prefWidth="800" promptText="Select Background Shader" />
+                </VBox>
+                <VBox spacing="10" fx:id="colorSelectPane" VBox.vgrow="ALWAYS" visible="false" managed="false">
+                    <Label text="Background Color" />
+                    <ColorPicker fx:id="colorPicker" prefWidth="800" />
                 </VBox>
             </VBox>
         </StackPane>
