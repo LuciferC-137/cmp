@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.luciferc137.cmp"
-version = "0.3.0"
+version = "0.4.0"
 
 val appName = "cmp"
 val appDescription = "Custom Music Player - A modern music player for your local library"
