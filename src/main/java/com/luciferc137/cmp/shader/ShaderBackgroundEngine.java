@@ -37,7 +37,7 @@ public final class ShaderBackgroundEngine {
 
     public static final Path DEFAULT_IMG_RESOURCE = Path.of("/assets/placeholder_bg.png");
     public static final Path DEFAULT_SHADER_RESOURCE = Path.of("/assets/square_bg.frag");
-    public static final Color DEFAULT_COLOR = Color.gray(0.05);
+    public static final Color DEFAULT_COLOR = Color.valueOf("0x1a1a1aff");
     private static final int DEFAULT_WIDTH = 16;
     private static final int DEFAULT_HEIGHT = 16;
 
@@ -48,7 +48,7 @@ public final class ShaderBackgroundEngine {
 
     private int viewportWidth = DEFAULT_WIDTH;
     private int viewportHeight = DEFAULT_HEIGHT;
-    private RenderMode renderMode = RenderMode.SHADER;
+    private RenderMode renderMode = RenderMode.BG_COLOR;
     private ShaderRenderer renderer;
 
     private final AtomicLong generation = new AtomicLong();
