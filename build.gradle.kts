@@ -177,6 +177,9 @@ tasks.register<Exec>("jpackage") {
     description = "Creates a native Linux installer package (.deb by default, use -PinstallerType=rpm for RPM)"
     dependsOn("fatJar")
 
+        val jpackageExe = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(21)
+    }.get().metadata.installationPath.file("bin/jpackage").asFile.absolutePath
     val outputDir = layout.buildDirectory.dir("jpackage").get().asFile
     val iconFile = file("packaging/linux/cmp.png")
     val resourceDir = file("packaging/linux/resources")
@@ -197,7 +200,7 @@ tasks.register<Exec>("jpackage") {
     }
 
     commandLine(
-        "jpackage",
+        jpackageExe,
         "--type", installerType,
         "--name", appName,
         "--app-version", version.toString(),
