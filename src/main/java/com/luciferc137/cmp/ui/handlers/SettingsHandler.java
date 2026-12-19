@@ -28,6 +28,8 @@ import java.nio.file.Path;
 import java.util.*;
 
 public class SettingsHandler implements Handler {
+    private VBox generalSettingsPane;
+    private CheckBox showLyricsCheckBox;
     private ListView<String> categoryList;
     private ProgressBar syncProgressBar;
     private Label syncStatusLabel;
@@ -60,7 +62,7 @@ public class SettingsHandler implements Handler {
     @Override
     public void initialize() {
         // Initialize the category list
-        categoryList.getItems().addAll("Library", "Playlists", "Tags", "Background");
+        categoryList.getItems().addAll("General", "Library", "Playlists", "Tags", "Background");
         categoryList.getSelectionModel().selectFirst();
 
         // Load saved music folder path
@@ -74,12 +76,15 @@ public class SettingsHandler implements Handler {
                 (obs, oldVal, newVal) -> showCategoryContent(newVal));
 
         // Show initial content
-        showCategoryContent("Library");
+        showCategoryContent("General");
 
         // Hide progress bar initially
         syncProgressBar.setVisible(false);
         syncStatusLabel.setText("");
         importStatusLabel.setText("");
+
+        // Setup general settings
+        setUpGeneralSettings();
 
         // Setup playlist list view
         setupPlaylistListView();
@@ -92,6 +97,8 @@ public class SettingsHandler implements Handler {
     }
 
     public void bindUIComponents(
+            VBox generalSettingsPane,
+            CheckBox showLyricsCheckBox,
             ListView<String> categoryList,
             ProgressBar syncProgressBar,
             Label syncStatusLabel,
@@ -114,6 +121,8 @@ public class SettingsHandler implements Handler {
             ComboBox<Path> shaderSelectComboBox,
             ColorPicker colorPicker
     ) {
+        this.generalSettingsPane = generalSettingsPane;
+        this.showLyricsCheckBox = showLyricsCheckBox;
         this.categoryList = categoryList;
         this.syncProgressBar = syncProgressBar;
         this.syncStatusLabel = syncStatusLabel;
@@ -142,6 +151,8 @@ public class SettingsHandler implements Handler {
      */
     private void showCategoryContent(String category) {
         // Hide all panels
+        generalSettingsPane.setVisible(false);
+        generalSettingsPane.setManaged(false);
         libraryPane.setVisible(false);
         libraryPane.setManaged(false);
         playlistsPane.setVisible(false);
@@ -152,7 +163,10 @@ public class SettingsHandler implements Handler {
         backgroundSettingsPane.setManaged(false);
 
         // Show the corresponding panel
-        if ("Library".equals(category)) {
+        if ("General".equals(category)) {
+            generalSettingsPane.setVisible(true);
+            generalSettingsPane.setManaged(true);
+        } else if ("Library".equals(category)) {
             libraryPane.setVisible(true);
             libraryPane.setManaged(true);
         } else if ("Playlists".equals(category)) {
@@ -166,6 +180,25 @@ public class SettingsHandler implements Handler {
             backgroundSettingsPane.setVisible(true);
             backgroundSettingsPane.setManaged(true);
         }
+    }
+
+    // ------------------------------------ GENERAL SETTINGS --------------------------------------
+
+    public void setUpGeneralSettings() {
+        showLyricsCheckBox.setSelected(settingsManager.isShowLyricsMainWindow());
+        showLyricsCheckBox.setOnAction(this::onShowLyricsModeChanged);
+    }
+
+    /**
+     * Applies the saved general settings.
+     * WARNING: This method is called before any UI components are bound.
+     */
+    public void applySavedGeneralSettings() {
+    }
+
+    public void onShowLyricsModeChanged(ActionEvent event) {
+        boolean showLyrics = showLyricsCheckBox.isSelected();
+        settingsManager.setShowLyricsMainWindow(showLyrics);
     }
 
     // ------------------------------------ BACKGROUND OPTIONS ------------------------------------

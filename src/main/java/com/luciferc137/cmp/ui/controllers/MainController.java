@@ -3,21 +3,23 @@ package com.luciferc137.cmp.ui.controllers;
 import com.luciferc137.cmp.MainApp;
 import com.luciferc137.cmp.database.LibraryService;
 import com.luciferc137.cmp.library.*;
+import com.luciferc137.cmp.settings.SettingsManager;
 import com.luciferc137.cmp.ui.Coordinator;
 import com.luciferc137.cmp.ui.dialog.BatchCoverArtDialog;
 import com.luciferc137.cmp.ui.dialog.MetadataEditorDialog;
 import com.luciferc137.cmp.ui.utils.BackgroundBinder;
 import com.luciferc137.cmp.ui.utils.WaveformProgressBar;
 import com.luciferc137.cmp.ui.handlers.*;
+import com.luciferc137.cmp.ui.lyrics.LyricsController;
 import com.luciferc137.cmp.ui.lyrics.LyricsWindow;
 import com.luciferc137.cmp.ui.settings.SettingsWindow;
 import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +33,12 @@ public class MainController {
     @FXML private ImageView shaderBackgroundView;
 
     // ==================== FXML Components ====================
+
+    @FXML private StackPane leftPaneStack;
+    @FXML private VBox libraryTablePane;
+    @FXML private VBox lyricsPane;
+    @FXML public VBox embeddedLyrics;
+    @FXML private LyricsController embeddedLyricsController;
 
     @FXML private TableView<Music> musicTable;
     @FXML private TableColumn<Music, String> titleColumn;
@@ -61,6 +69,8 @@ public class MainController {
     @FXML public Button lyricsButton;
 
     @FXML private Label volumePercentLabel;
+
+    private boolean isLyricsWindowOpenInMain = false;
 
     // ==================== Initialization ====================
 
@@ -110,8 +120,18 @@ public class MainController {
         updateMusicTableInfoLabel();
 
         configureCrossController();
+        configureEmbeddedLyrics();
 
         Coordinator.getInstance().onMainControllerReady();
+    }
+
+    private void configureEmbeddedLyrics() {
+        embeddedLyricsController.configure(
+                Coordinator.playbackHandler().getCurrentMusic(),
+                this::refreshAllViews,
+                Coordinator.playbackHandler().getAudioPlayer()::getPosition,
+                Coordinator.playbackHandler().getAudioPlayer()::getDuration
+        );
     }
 
     private void bindHandlerUIComponents() {
@@ -153,6 +173,7 @@ public class MainController {
                 Coordinator.playlistPanelHandler().updatePlaylistTabStyles();
                 // Update lyrics window if it's open
                 LyricsWindow.updateCurrentTrack(music);
+                embeddedLyricsController.setMusic(music);
                 MainApp.mprisMediaKeyService.setNowPlaying(music);
             }
 
@@ -329,6 +350,7 @@ public class MainController {
             if (musicTable.getScene() != null && musicTable.getScene().getWindow() != null) {
                 musicTable.getScene().getWindow().setOnCloseRequest(
                         event -> {saveSession(); Coordinator.shaderEngine().stop();
+                            embeddedLyricsController.cleanup();
                         });
             }
         });
@@ -404,6 +426,7 @@ public class MainController {
 
         // Refresh lyrics window if it's open
         LyricsWindow.refreshCurrentTrack();
+        embeddedLyricsController.refreshDisplay();
     }
 
     // ==================== FXML Action Handlers ====================
@@ -465,14 +488,23 @@ public class MainController {
 
     @FXML
     private void onShowLyrics() {
-        Music currentMusic = Coordinator.playbackHandler().getCurrentMusic();
-        LyricsWindow.show(
-                musicTable.getScene().getWindow(),
-                currentMusic,
-                this::refreshAllViews,
-                Coordinator.playbackHandler().getAudioPlayer()::getPosition,
-                Coordinator.playbackHandler().getAudioPlayer()::getDuration
-        );
+        if (SettingsManager.getInstance().isShowLyricsMainWindow()) {
+            // Toggle lyrics pane visibility in main window
+            isLyricsWindowOpenInMain = !isLyricsWindowOpenInMain;
+            lyricsPane.setVisible(isLyricsWindowOpenInMain);
+            lyricsPane.setManaged(isLyricsWindowOpenInMain);
+            libraryTablePane.setVisible(!isLyricsWindowOpenInMain);
+            libraryTablePane.setManaged(!isLyricsWindowOpenInMain);
+        } else {
+            Music currentMusic = Coordinator.playbackHandler().getCurrentMusic();
+            LyricsWindow.show(
+                    musicTable.getScene().getWindow(),
+                    currentMusic,
+                    this::refreshAllViews,
+                    Coordinator.playbackHandler().getAudioPlayer()::getPosition,
+                    Coordinator.playbackHandler().getAudioPlayer()::getDuration
+            );
+        }
     }
 
     private void updateVolumePercentLabel(int value) {

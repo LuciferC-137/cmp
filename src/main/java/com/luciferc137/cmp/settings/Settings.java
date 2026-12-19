@@ -38,6 +38,11 @@ public class Settings {
      */
     private String selectedColor = ShaderBackgroundEngine.DEFAULT_COLOR.toString();
 
+    /**
+     * Show Lyrics in main window
+     */
+    private boolean showLyricsMainWindow = false;
+
     public Settings() {
         // Default constructor for deserialization
     }
@@ -90,6 +95,14 @@ public class Settings {
         this.selectedColor = selectedColor != null ? selectedColor : ShaderBackgroundEngine.DEFAULT_COLOR.toString();
     }
 
+    public boolean isShowLyricsMainWindow() {
+        return showLyricsMainWindow;
+    }
+
+    public void setShowLyricsMainWindow(boolean showLyricsMainWindow) {
+        this.showLyricsMainWindow = showLyricsMainWindow;
+    }
+
     @Override
     public String toString() {
         return "Settings{" +
@@ -99,6 +112,7 @@ public class Settings {
                 ", selectedImagePath='" + selectedImagePath + '\'' +
                 ", selectedColor='" + selectedColor + '\'' +
                 ", renderMode=" + renderMode.toString() +
+                ", showLyricsMainWindow=" + showLyricsMainWindow +
                 '}';
     }
 }

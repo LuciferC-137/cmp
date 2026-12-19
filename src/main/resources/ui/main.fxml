@@ -59,7 +59,6 @@
                     </HBox>
                     <!-- Volume control (right) -->
                     <HBox alignment="CENTER_RIGHT" spacing="10" minWidth="190" maxWidth="190">
-                        <!-- Lyrics button -->
                         <Label style="-fx-font-size: 14px;" text="🔊" />
                         <Slider fx:id="volumeSlider" max="100" min="0" prefWidth="100" value="50" />
                         <Label fx:id="volumePercentLabel" style="-fx-font-size: 13px; -fx-text-fill: #E0E0E0; -fx-min-width: 35px; -fx-alignment: CENTER_RIGHT;" text=" 50%" />
@@ -77,25 +76,31 @@
 
         <center>
             <SplitPane dividerPositions="0.7">
-                <!-- Music library table (left) -->
-                <VBox>
-                    <TableView fx:id="musicTable" VBox.vgrow="ALWAYS">
-                        <columns>
-                            <TableColumn fx:id="titleColumn" prefWidth="200" text="Title" />
-                            <TableColumn fx:id="artistColumn" prefWidth="150" text="Artist" />
-                            <TableColumn fx:id="albumColumn" prefWidth="150" text="Album" />
-                            <TableColumn fx:id="durationColumn" prefWidth="70" text="⏲" />
-                            <TableColumn fx:id="tagsColumn" prefWidth="120" text="Tags" />
-                            <TableColumn fx:id="ratingColumn" prefWidth="110" text="Rating" />
-                        </columns>
-                    </TableView>
+                <StackPane fx:id="leftPaneStack">
+                    <!-- Music library table (left) -->
+                    <VBox fx:id="libraryTablePane">
+                        <TableView fx:id="musicTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="titleColumn" prefWidth="200" text="Title" />
+                                <TableColumn fx:id="artistColumn" prefWidth="150" text="Artist" />
+                                <TableColumn fx:id="albumColumn" prefWidth="150" text="Album" />
+                                <TableColumn fx:id="durationColumn" prefWidth="70" text="⏲" />
+                                <TableColumn fx:id="tagsColumn" prefWidth="120" text="Tags" />
+                                <TableColumn fx:id="ratingColumn" prefWidth="110" text="Rating" />
+                            </columns>
+                        </TableView>
 
-                    <!-- Playlist info -->
-                    <Label fx:id="musicTableInfoLabel" text="0 tracks" style="-fx-font-size: 11px; -fx-text-fill: #666;" />
-                </VBox>
+                        <!-- Playlist info -->
+                        <Label fx:id="musicTableInfoLabel" text="0 tracks" style="-fx-font-size: 11px; -fx-text-fill: #666;" />
+                    </VBox>
+
+                    <VBox fx:id="lyricsPane" visible="False" managed="False">
+                        <fx:include fx:id="embeddedLyrics" source="lyrics.fxml" />
+                    </VBox>
+                </StackPane>
+
                 <!-- Playlist & Queue panels (stacked) (right) -->
                 <fx:include source="playlists.fxml"/>
-
             </SplitPane>
         </center>
 

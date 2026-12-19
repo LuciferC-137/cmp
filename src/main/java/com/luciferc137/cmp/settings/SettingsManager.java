@@ -228,6 +228,21 @@ public class SettingsManager {
     }
 
     /**
+     * Gets whether to show lyrics in the main window.
+     */
+    public boolean isShowLyricsMainWindow() {
+        return settings.isShowLyricsMainWindow();
+    }
+
+    /**
+     * Sets and saves whether to show lyrics in the main window.
+     */
+    public void setShowLyricsMainWindow(boolean showLyrics) {
+        settings.setShowLyricsMainWindow(showLyrics);
+        save();
+    }
+
+    /**
      * Reloads settings from file.
      */
     public void reload() {

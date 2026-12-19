@@ -74,7 +74,8 @@ public class Coordinator {
     private void wireCrossControllerIfReady() {
         if (crossWired || !mainReady || !playlistReady) return;
         crossWired = true;
-        // Future cross-wiring here
+        // Apply general settings. Needs all controllers to be ready to avoid null pointer exceptions.
+        Coordinator.settingsHandler().applySavedGeneralSettings();
     }
 
     private void configureHandlerListeners() {

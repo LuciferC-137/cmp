@@ -36,7 +36,7 @@ public class LyricsWindow {
         if (lyricsStage != null && lyricsStage.isShowing()) {
             // Window already open, just update content and bring to front
             if (controller != null) {
-                controller.setMusic(currentMusic);
+                controller.configure(currentMusic, onMetadataChanged, positionSupplier, durationSupplier);
             }
             lyricsStage.toFront();
             lyricsStage.requestFocus();
@@ -56,9 +56,7 @@ public class LyricsWindow {
             ThemeManager.applyDarkTheme(scene);
             
             controller = loader.getController();
-            controller.setMusic(currentMusic);
-            controller.setOnMetadataChanged(onMetadataChanged);
-            controller.setPlaybackSuppliers(positionSupplier, durationSupplier);
+            controller.configure(currentMusic, onMetadataChanged, positionSupplier, durationSupplier);
 
             MainApp.keyBoardShortCut.bindCommonShortcuts(scene);
 

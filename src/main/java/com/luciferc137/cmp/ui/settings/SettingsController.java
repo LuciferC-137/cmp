@@ -24,6 +24,10 @@ import java.nio.file.Path;
  */
 public class SettingsController {
 
+    // General settings pane
+    @FXML private VBox generalSettingsPane;
+    @FXML private CheckBox showLyricsCheckBox;
+
     // Library management pane
     @FXML private ListView<String> categoryList;
     @FXML private StackPane contentPane;
@@ -65,7 +69,10 @@ public class SettingsController {
 
     @FXML
     public void initialize() {
-        Coordinator.settingsHandler().bindUIComponents(categoryList,
+        Coordinator.settingsHandler().bindUIComponents(
+                generalSettingsPane,
+                showLyricsCheckBox,
+                categoryList,
                 syncProgressBar,
                 syncStatusLabel,
                 importStatusLabel,

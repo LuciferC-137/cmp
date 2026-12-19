@@ -277,6 +277,13 @@ public class LyricsController {
         this.scrollSynchronizer.setPlaybackSuppliers(positionSupplier, durationSupplier);
     }
 
+    public void configure(Music music, Consumer<Music> onMetadataChanged,
+                          LongSupplier positionSupplier, LongSupplier durationSupplier) {
+        this.onMetadataChanged = onMetadataChanged;
+        setPlaybackSuppliers(positionSupplier, durationSupplier);
+        setMusic(music);
+    }
+
     /**
      * Removes LRC timestamps from synced lyrics.
      * Timestamps look like [00:15.50]
