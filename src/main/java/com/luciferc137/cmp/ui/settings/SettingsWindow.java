@@ -68,17 +68,20 @@ public class SettingsWindow {
             // Apply dark theme stylesheet
             ThemeManager.applyDarkTheme(scene);
             stage.setScene(scene);
-            stage.initModality(Modality.WINDOW_MODAL);
             stage.initOwner(owner);
             stage.setResizable(true);
             stage.setMinWidth(700);
             stage.setMinHeight(650);
+            stage.initModality(Modality.NONE);
 
             // Clean up reference when window is closed
             stage.setOnHidden(e -> {
                 settingsStage = null;
                 currentController = null;
             });
+
+            // Center on screen after the window is shown and sized
+            stage.setOnShown(event -> stage.centerOnScreen());
 
             settingsStage = stage;
             stage.show();

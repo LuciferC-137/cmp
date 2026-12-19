@@ -32,8 +32,8 @@
                 <Label styleClass="section-title" text="General Settings" />
                 <Separator />
                 <VBox spacing="10">
-                    <Label text="Show Lyrics in Main Window" />
-                    <CheckBox fx:id="showLyricsCheckBox" text="Enable Lyrics Display" />
+                    <Label text="Lyrics" />
+                    <CheckBox fx:id="showLyricsCheckBox" text="Enable Lyrics Display to replace the library table" />
                     <Label maxWidth="Infinity" styleClass="hint-text" text="When enabled, lyrics will be displayed in the main window, replacing the library table." wrapText="true" />
                 </VBox>
             </VBox>

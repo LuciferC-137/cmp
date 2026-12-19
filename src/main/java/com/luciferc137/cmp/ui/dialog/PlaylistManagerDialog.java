@@ -8,6 +8,7 @@ import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -43,6 +44,8 @@ public class PlaylistManagerDialog {
 
         LibraryService libraryService = LibraryService.getInstance();
         List<PlaylistEntity> playlists = libraryService.getAllPlaylists();
+
+        dialog.initModality(Modality.WINDOW_MODAL);
 
         ListView<PlaylistEntity> listView = new ListView<>();
         listView.getItems().addAll(playlists);

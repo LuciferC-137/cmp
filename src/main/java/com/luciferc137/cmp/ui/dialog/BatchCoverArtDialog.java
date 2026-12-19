@@ -14,6 +14,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 
 import java.io.File;
 import java.io.IOException;
@@ -60,6 +61,7 @@ public class BatchCoverArtDialog {
         dialog.setTitle("Change Cover Art");
         dialog.setHeaderText("Change cover art for " + musicList.size() + " track(s)");
         dialog.setResizable(true);
+        dialog.initModality(Modality.WINDOW_MODAL);
 
         // Center window on screen when shown
         dialog.setOnShown(e -> dialog.getDialogPane().getScene().getWindow().centerOnScreen());

@@ -243,7 +243,7 @@ public class MainController {
 
             @Override
             public void onEditMetadataRequested(Music music) {
-                boolean saved = MetadataEditorDialog.show(music);
+                boolean saved = MetadataEditorDialog.show(music, musicTable.getScene().getWindow());
                 if (saved) {
                     onMetadataChanged(music);
                 }
@@ -496,6 +496,14 @@ public class MainController {
             libraryTablePane.setVisible(!isLyricsWindowOpenInMain);
             libraryTablePane.setManaged(!isLyricsWindowOpenInMain);
         } else {
+            if (isLyricsWindowOpenInMain) {
+                // If the lyrics pane is open in main window, close it before opening the separate window
+                isLyricsWindowOpenInMain = false;
+                lyricsPane.setVisible(false);
+                lyricsPane.setManaged(false);
+                libraryTablePane.setVisible(true);
+                libraryTablePane.setManaged(true);
+            }
             Music currentMusic = Coordinator.playbackHandler().getCurrentMusic();
             LyricsWindow.show(
                     musicTable.getScene().getWindow(),

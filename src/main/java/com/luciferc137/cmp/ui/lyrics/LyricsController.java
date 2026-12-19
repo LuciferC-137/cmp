@@ -309,7 +309,7 @@ public class LyricsController {
             return;
         }
         
-        boolean saved = MetadataEditorDialog.show(currentMusic);
+        boolean saved = MetadataEditorDialog.show(currentMusic, editButton.getScene().getWindow());
         if (saved) {
             // Refresh the track info display (title, artist, album, cover art)
             refreshDisplay();
